@@ -1,6 +1,8 @@
 # Keep the build context small and reproducible.
 .git
 .github
+.env
+.env.*
 .venv
 venv
 __pycache__

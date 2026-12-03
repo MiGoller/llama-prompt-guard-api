@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     # Limit the number of Torch CPU threads. "0" lets Torch decide.
     torch_threads: int = Field(default=0)
 
+    # Hard cap on tokens per request. The Prompt Guard 2 (DeBERTa-v2) model has
+    # 512 max position embeddings; longer inputs are truncated. This bounds
+    # per-request activation memory (the tokenizer's own model_max_length is an
+    # effectively-infinite sentinel, so it must be set explicitly).
+    max_tokens: int = Field(default=512)
+
     # Host/port for the ASGI server.
     host: str = "0.0.0.0"
     port: int = 8000

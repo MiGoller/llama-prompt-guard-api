@@ -1,6 +1,6 @@
 [project]
 name = "llama-prompt-guard-api"
-version = "0.1.0"
+version = "0.1.1"
 description = "Self-hosted FastAPI microservice for Meta's Llama Prompt Guard 2 (86M) prompt-injection detection."
 readme = "README.md"
 license = { text = "MIT" }

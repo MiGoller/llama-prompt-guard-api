@@ -117,17 +117,25 @@ class PromptGuardClassifier:
         if self._model is None or self._tokenizer is None:
             raise RuntimeError("Classifier is not initialised; call load() first.")
 
-        inputs = self._tokenizer(text, return_tensors="pt", truncation=True)
-        inputs = {key: value.to(self._device) for key, value in inputs.items()}
-
-        # Serialise inference; the model is small but PyTorch CPU ops are not
-        # guaranteed re-entrant across threads.
+        # Serialise the whole pipeline (tokenisation + inference) under one lock.
+        # Tokenising a very long input can allocate large tensors, so it must not
+        # run concurrently across the threadpool; keeping it inside the lock
+        # bounds peak memory to a single in-flight request. ``max_length`` is set
+        # explicitly because the model's tokenizer reports an effectively
+        # infinite ``model_max_length``, which makes ``truncation=True`` a no-op.
         with self._lock:
-            with torch.no_grad():
+            inputs = self._tokenizer(
+                text,
+                return_tensors="pt",
+                truncation=True,
+                max_length=self._settings.max_tokens,
+            )
+            inputs = {key: value.to(self._device) for key, value in inputs.items()}
+
+            with torch.inference_mode():
                 logits = self._model(**inputs).logits
                 probabilities = torch.softmax(logits, dim=-1)[0]
-
-        probs = [float(p) for p in probabilities.tolist()]
+                probs = [float(p) for p in probabilities.tolist()]
         predicted_index = max(range(len(probs)), key=probs.__getitem__)
 
         probabilities_map = self._build_probability_map(probs)

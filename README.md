@@ -76,6 +76,7 @@ All settings are read from environment variables:
 | `HF_HOME`        | `/cache/huggingface`                      | Model cache directory (mount a volume in containers).   |
 | `CPU_ONLY`       | `true`                                    | Force CPU inference.                                    |
 | `TORCH_THREADS`  | `0`                                       | Torch CPU threads; `0` = auto.                          |
+| `MAX_TOKENS`     | `512`                                     | Hard cap on tokens per request; longer text is truncated. |
 | `HOST`           | `0.0.0.0`                                 | Bind host (used by the Docker image).                   |
 | `PORT`           | `8000`                                    | Bind port.                                              |
 | `MAX_BODY_BYTES` | `1048576`                                 | Maximum accepted request body size (bytes).             |

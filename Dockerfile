@@ -30,6 +30,11 @@ RUN uv sync --frozen --no-dev
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim AS runtime
 
+# Pull in the latest base-image (Debian) security/bugfix updates at build time.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # OCI image metadata (overridable at build time, e.g. by CI).
 ARG VERSION=0.1.0
 ARG REVISION=unknown

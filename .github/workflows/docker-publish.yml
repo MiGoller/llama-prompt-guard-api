@@ -10,6 +10,13 @@ on:
 
 env:
   IMAGE_NAME: ${{ github.repository }}
+  # Optional healthchecks.io ping URL (secret). Empty -> notifications disabled.
+  HC_URL: ${{ secrets.HEALTHCHECKS_URL }}
+
+# Never run two builds at once (e.g. a push racing a manual rebuild).
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
 
 jobs:
   build-and-push:
@@ -24,6 +31,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Notify healthchecks.io (start)
+        if: env.HC_URL != ''
+        run: curl -fsS "$HC_URL/start" >/dev/null || true
 
       - name: Set up QEMU (for arm64 emulation)
         uses: docker/setup-qemu-action@v3
@@ -68,6 +79,14 @@ jobs:
             CREATED=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Notify healthchecks.io (success)
+        if: env.HC_URL != '' && success()
+        run: curl -fsS "$HC_URL" >/dev/null || true
+
+      - name: Notify healthchecks.io (failure)
+        if: env.HC_URL != '' && failure()
+        run: curl -fsS "$HC_URL/fail" >/dev/null || true
 
   release:
     name: Create GitHub Release
